@@ -1,5 +1,22 @@
 [
   {
+    "title": "The Professional Usability Gap: Investigating LLMs Usage Under Limited Trust, Privacy, and  Contextual Fit",
+    "authors": [
+      "Md Ashraful Hoque, Ahsanul Fahim Ahmed, Fahim Ahmad, Md Ishmam Tasin, Md. Sabbir Ahmed, Farida Chowdhury."
+    ],
+    "status": "Accepted",
+    "type": "Conference",
+    "year": 2027,
+    "venue": "ACM 2027 SIGIR Conference on Human Information Interaction and Retrieval",
+    "venueShort": "CHIIR",
+    "area": "Human-AI Interaction",
+    "links": {
+      "pdf": "https://drive.google.com/file/d/1EjxwMHwJ7ACGk5HLVjlGS2PIeQm3xTDI/view"
+    },
+    "selected": true,
+    "id": "the-professional-usability-gap-investigating-llms-"
+  },
+  {
     "id": "username-dapps-2026",
     "title": "Why Can’t I Just Use a Username? Understanding Why Users Struggle with Messaging DApps",
     "authors": [
