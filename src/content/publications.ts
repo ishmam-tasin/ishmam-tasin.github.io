@@ -15,6 +15,12 @@
 import data from "./data/publications.json";
 
 export type PublicationStatus = "Published" | "Accepted" | "To appear";
+
+/** One figure shown in the paper's image frame (carousel when there is more than one). */
+export interface PublicationImage {
+  src: string;
+  alt: string;
+}
 export type PublicationType = "Conference" | "Journal";
 
 export interface Publication {
@@ -36,8 +42,8 @@ export interface Publication {
     scholar?: string;
     project?: string;
   };
-  image?: string;
-  imageAlt?: string;
+  /** Figures for the image frame beside the paper. One is fine; two or three become a carousel. */
+  images?: PublicationImage[];
   /** Show on the homepage "Selected publications" list. */
   selected?: boolean;
 }

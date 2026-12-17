@@ -19,7 +19,13 @@
     "links": {
       "pdf": "https://drive.google.com/file/d/15LYDiIvEJwSuuTuLrIJoE-o_iX2hM32b/view?usp=sharing"
     },
-    "selected": true
+    "selected": true,
+    "images": [
+      {
+        "src": "/publications/username-dapps-2026-1.png",
+        "alt": "Task completion times for five participants across subtasks, shown for session and status"
+      }
+    ]
   },
   {
     "id": "self-custody-chira-2026",
@@ -40,7 +46,21 @@
     "links": {
       "pdf": "https://drive.google.com/file/d/1IqcDaeE5USnfAGuM03NPyfx3tyuI59zw/view?usp=sharing"
     },
-    "selected": true
+    "selected": true,
+    "images": [
+      {
+        "src": "/publications/self-custody-chira-2026-1.png",
+        "alt": "Wallet account list with balances, and a participant's comment on unclear links between accounts and private keys"
+      },
+      {
+        "src": "/publications/self-custody-chira-2026-2.png",
+        "alt": "Wallet form for adding a custom network, and a participant's comment on entering the RPC URL and chain ID"
+      },
+      {
+        "src": "/publications/self-custody-chira-2026-3.png",
+        "alt": "Bar chart of time taken per task for participants CP1 to CP8, with failed attempts marked"
+      }
+    ]
   },
   {
     "id": "authvr-trustcom-2025",
@@ -64,7 +84,21 @@
       "paper": "http://computer.org/csdl/proceedings-article/trustcom/2025/653200c087/2dMlk1X5Zle",
       "pdf": "https://drive.google.com/file/d/1bg-05030gmat6YQFsWzCSeG1u-xkjO8U/view?usp=sharing"
     },
-    "selected": true
+    "selected": true,
+    "images": [
+      {
+        "src": "/publications/authvr-trustcom-2025-1.png",
+        "alt": "Keystroke positions on the XY plane, with labelled keys, the login button and the user input field"
+      },
+      {
+        "src": "/publications/authvr-trustcom-2025-2.png",
+        "alt": "Keystroke positions on the XY plane, with labelled keys, the login button and the user input field"
+      },
+      {
+        "src": "/publications/authvr-trustcom-2025-3.png",
+        "alt": "Keystroke positions on the XY plane, with the login button and the user input field"
+      }
+    ]
   },
   {
     "id": "mfs-compass-2026",
@@ -87,7 +121,13 @@
     "area": "HCI4D · Inclusive Design",
     "links": {
       "pdf": "https://drive.google.com/file/d/12pK7hJpLQoC2KFauWlhLl9WdFaiyoyT4/view?usp=sharing"
-    }
+    },
+    "images": [
+      {
+        "src": "/publications/mfs-compass-2026-1.png",
+        "alt": "Four screens of a mobile money app: entering the receiver's number, confirming the transaction, viewing the summary, and confirming the send"
+      }
+    ]
   },
   {
     "id": "ar-atm-ieee-access",
@@ -113,7 +153,13 @@
       "paper": "https://ieeexplore.ieee.org/document/11421308",
       "pdf": "https://drive.google.com/file/d/1d1n6NqDR4aOruoobTGe3YML7J_830ovM/view?usp=sharing"
     },
-    "selected": true
+    "selected": true,
+    "images": [
+      {
+        "src": "/publications/ar-atm-ieee-access-1.png",
+        "alt": "A phone scanning a QR code at an ATM-style keypad and card reader"
+      }
+    ]
   },
   {
     "id": "cyber-maze-chira-2025",
@@ -137,7 +183,13 @@
     "links": {
       "pdf": "https://drive.google.com/file/d/1DIKXRW198kSYkVKp1fCZ6QKk6eKOzkOZ/view?usp=sharing"
     },
-    "selected": true
+    "selected": true,
+    "images": [
+      {
+        "src": "/publications/cyber-maze-chira-2025-1.png",
+        "alt": "A woman using a computer with a chat application open"
+      }
+    ]
   },
   {
     "id": "birth-declaration-compass-2024",
@@ -158,6 +210,20 @@
     "links": {
       "doi": "https://dl.acm.org/doi/abs/10.1145/3674829.3675086",
       "pdf": "https://drive.google.com/file/d/10VZ1a0PtUPHIcgGD8-Uxsb0M-xFmzjtd/view?usp=sharing"
-    }
+    },
+    "images": [
+      {
+        "src": "/publications/birth-declaration-compass-2024-1.png",
+        "alt": "Current process: home visits by health workers, hand-written logs, then a program officer and cloud storage"
+      },
+      {
+        "src": "/publications/birth-declaration-compass-2024-2.png",
+        "alt": "Proposed process: health workers' data entered into an app by a supervisor and sent to cloud storage"
+      },
+      {
+        "src": "/publications/birth-declaration-compass-2024-3.png",
+        "alt": "Proposed process with a network van that uploads collected data through a network tower to cloud storage"
+      }
+    ]
   }
 ]
