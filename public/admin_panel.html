@@ -1039,33 +1039,52 @@ function visitorsHTML() {
 
   const stat = (label, value) => `<div><p class="text-xs uppercase tracking-wider text-gray-500">${label}</p><p class="text-3xl font-semibold text-gray-900 tabular-nums">${Number(value).toLocaleString()}</p></div>`;
 
-  // Who visited on each day: the once-per-visit "org:" events, split by day.
-  const whoByDay = new Map();
+  // Visits by day and hour. GoatCounter counts in UTC, so each hour is moved into the
+  // viewer's own time zone before grouping, and rows follow local dates.
+  const hourIn = (utcDay, h) => {
+    const d = new Date(`${utcDay}T${String(h).padStart(2, "0")}:00:00Z`);
+    return { key: d.toLocaleDateString("en-CA"), time: d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) };
+  };
+  const byDay = new Map(); // local date -> { pages, orgs: Map(label -> { n, academic, title, hours: Map(time -> n) }) }
+  const entryFor = (key) => { if (!byDay.has(key)) byDay.set(key, { pages: 0, orgs: new Map() }); return byDay.get(key); };
+  for (const p of pages) for (const s of p.stats || []) {
+    if (Array.isArray(s.hourly) && s.hourly.length) s.hourly.forEach((c, h) => { if (c) entryFor(hourIn(s.day, h).key).pages += c; });
+    else if (s.daily) entryFor(s.day).pages += Number(s.daily);
+  }
   for (const o of hits) {
     if (!o.event || !String(o.path).startsWith("org: ")) continue;
     const [name, cc] = String(o.path).slice(5).split(" · ");
     const label = name + (cc ? ` (${cc})` : "");
+    const academic = ACADEMIC_RE.test(name + " " + (o.title || ""));
+    const add = (key, time, n) => {
+      const day = entryFor(key);
+      const org = day.orgs.get(label) || { n: 0, academic, title: o.title || "", hours: new Map() };
+      org.n += n;
+      if (time) org.hours.set(time, (org.hours.get(time) || 0) + n);
+      day.orgs.set(label, org);
+    };
     for (const s of o.stats || []) {
-      const n = Number(s.daily || 0);
-      if (!n) continue;
-      if (!whoByDay.has(s.day)) whoByDay.set(s.day, new Map());
-      const m = whoByDay.get(s.day);
-      const cur = m.get(label) || { n: 0, academic: ACADEMIC_RE.test(name + " " + (o.title || "")), title: o.title || "" };
-      cur.n += n;
-      m.set(label, cur);
+      if (Array.isArray(s.hourly) && s.hourly.length) s.hourly.forEach((c, h) => { if (c) { const t = hourIn(s.day, h); add(t.key, t.time, c); } });
+      else if (s.daily) add(s.day, "", Number(s.daily));
     }
   }
-  const dayCard = days.length ? card("Visitors by day",
-    days.slice().reverse().map((d) => {
-      const who = [...(whoByDay.get(d.day) || new Map()).entries()].sort((a, b) => b[1].n - a[1].n);
-      const chips = who.map(([label, x]) => `<span title="${esc(x.title)}" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${x.academic ? "bg-emerald-100 text-emerald-900" : "bg-gray-100 text-gray-800"}">${esc(label)} <span class="ml-1 font-semibold">×${x.n}</span></span>`).join("");
-      return `<div class="grid gap-2 border-b border-gray-100 px-4 py-3 sm:grid-cols-[7.5rem_7rem_1fr] sm:gap-4">
-        <span class="font-medium tabular-nums text-gray-900">${esc(d.day)}</span>
-        <span class="text-sm tabular-nums text-gray-600">${d.n.toLocaleString()} page view${d.n === 1 ? "" : "s"}</span>
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const dayRows = [...byDay.keys()].sort().reverse().map((key) => {
+    const d = byDay.get(key);
+    const who = [...d.orgs.entries()].sort((a, b) => b[1].n - a[1].n);
+    const chips = who.map(([label, x]) => {
+      const times = [...x.hours.keys()].sort().join(", ");
+      return `<span title="${esc(x.title)}" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${x.academic ? "bg-emerald-100 text-emerald-900" : "bg-gray-100 text-gray-800"}">${esc(label)} <span class="ml-1 font-semibold">×${x.n}</span>${times ? ` <span class="ml-1.5 text-gray-500">at ${esc(times)}</span>` : ""}</span>`;
+    }).join(" ");
+    return `<div class="grid gap-2 border-b border-gray-100 px-4 py-3 sm:grid-cols-[7.5rem_7rem_1fr] sm:gap-4">
+        <span class="font-medium tabular-nums text-gray-900">${esc(key)}</span>
+        <span class="text-sm tabular-nums text-gray-600">${d.pages.toLocaleString()} page view${d.pages === 1 ? "" : "s"}</span>
         <span class="flex flex-wrap gap-1.5 text-sm">${chips || `<span class="text-gray-400">No network details for this day.</span>`}</span>
       </div>`;
-    }).join(""),
-    "Each ×number is how many separate browser visits came from that network that day. Only the university, company or internet provider is known, not the person. Green = university or research network.") : "";
+  }).join("");
+  const dayCard = dayRows ? card("Visitors by day", dayRows,
+    `Times are to the hour, in your time zone (${esc(zone)}). Each ×number is how many separate browser visits came from that network. Only the university, company or internet provider is known, not the person. Green = university or research network.`) : "";
+
 
   return head + banner + `
     <section class="bg-white rounded-lg shadow-sm border border-gray-200 p-5 mb-6">
