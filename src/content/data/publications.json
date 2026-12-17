@@ -1,22 +1,5 @@
 [
   {
-    "title": "The Professional Usability Gap: Investigating LLMs Usage Under Limited Trust, Privacy, and  Contextual Fit",
-    "authors": [
-      "Md Ashraful Hoque, Ahsanul Fahim Ahmed, Fahim Ahmad, Md Ishmam Tasin, Md. Sabbir Ahmed, Farida Chowdhury."
-    ],
-    "status": "Accepted",
-    "type": "Conference",
-    "year": 2027,
-    "venue": "ACM 2027 SIGIR Conference on Human Information Interaction and Retrieval",
-    "venueShort": "CHIIR",
-    "area": "Human-AI Interaction",
-    "links": {
-      "pdf": "https://drive.google.com/file/d/1EjxwMHwJ7ACGk5HLVjlGS2PIeQm3xTDI/view"
-    },
-    "selected": true,
-    "id": "the-professional-usability-gap-investigating-llms-"
-  },
-  {
     "id": "username-dapps-2026",
     "title": "Why Can’t I Just Use a Username? Understanding Why Users Struggle with Messaging DApps",
     "authors": [
@@ -118,6 +101,55 @@
     ]
   },
   {
+    "id": "ar-atm-ieee-access",
+    "title": "A Secure Augmented Reality (AR) Based Authentication Mechanism for ATM",
+    "authors": [
+      "Touhid Islam Udoy",
+      "Md Yeasin Ali",
+      "Md Ishmam Tasin",
+      "Masum Alam Nahid",
+      "Fairuz Rahaman Chowdhury",
+      "Hossain Shahria",
+      "Farida Chowdhury",
+      "S M Taiabul Haque",
+      "Md Sadek Ferdous"
+    ],
+    "year": 2025,
+    "venue": "IEEE Access",
+    "venueShort": "IEEE Access",
+    "type": "Journal",
+    "status": "Published",
+    "area": "Usable Security · XR Authentication",
+    "links": {
+      "paper": "https://ieeexplore.ieee.org/document/11421308",
+      "pdf": "https://drive.google.com/file/d/1d1n6NqDR4aOruoobTGe3YML7J_830ovM/view?usp=sharing"
+    },
+    "selected": true,
+    "images": [
+      {
+        "src": "/publications/ar-atm-ieee-access-1.png",
+        "alt": "A phone scanning a QR code at an ATM-style keypad and card reader"
+      }
+    ]
+  },
+  {
+    "title": "The Professional Usability Gap: Investigating LLMs Usage Under Limited Trust, Privacy, and  Contextual Fit",
+    "authors": [
+      "Md Ashraful Hoque, Ahsanul Fahim Ahmed, Fahim Ahmad, Md Ishmam Tasin, Md. Sabbir Ahmed, Farida Chowdhury."
+    ],
+    "status": "Accepted",
+    "type": "Conference",
+    "year": 2027,
+    "venue": "ACM 2027 SIGIR Conference on Human Information Interaction and Retrieval",
+    "venueShort": "CHIIR",
+    "area": "Human-AI Interaction",
+    "links": {
+      "pdf": "https://drive.google.com/file/d/1EjxwMHwJ7ACGk5HLVjlGS2PIeQm3xTDI/view"
+    },
+    "selected": true,
+    "id": "the-professional-usability-gap-investigating-llms-"
+  },
+  {
     "id": "mfs-compass-2026",
     "title": "From Agent Dependency to Financial Autonomy: Smartphone-Based Inclusive MFS Design for Low-Literate Population",
     "authors": [
@@ -155,34 +187,37 @@
     ]
   },
   {
-    "id": "ar-atm-ieee-access",
-    "title": "A Secure Augmented Reality (AR) Based Authentication Mechanism for ATM",
+    "id": "birth-declaration-compass-2024",
+    "title": "A Proposed Systematic Framework and Guideline of Birth Declaration in Rural Last-Mile Bangladesh: Aimed at Reducing Child Marriage",
     "authors": [
-      "Touhid Islam Udoy",
-      "Md Yeasin Ali",
+      "Shabab Intishar Rahman",
+      "Priom Deb",
       "Md Ishmam Tasin",
-      "Masum Alam Nahid",
-      "Fairuz Rahaman Chowdhury",
-      "Hossain Shahria",
-      "Farida Chowdhury",
-      "S M Taiabul Haque",
-      "Md Sadek Ferdous"
+      "Md. Sadiqul Islam Sakif",
+      "Jannatun Noor"
     ],
-    "year": 2025,
-    "venue": "IEEE Access",
-    "venueShort": "IEEE Access",
-    "type": "Journal",
+    "year": 2024,
+    "venue": "Proceedings of the 7th ACM SIGCAS/SIGCHI Conference on Computing and Sustainable Societies (COMPASS 2024)",
+    "venueShort": "ACM COMPASS 2024",
+    "type": "Conference",
     "status": "Published",
-    "area": "Usable Security · XR Authentication",
+    "area": "HCI4D · Socio-technical Systems",
     "links": {
-      "paper": "https://ieeexplore.ieee.org/document/11421308",
-      "pdf": "https://drive.google.com/file/d/1d1n6NqDR4aOruoobTGe3YML7J_830ovM/view?usp=sharing"
+      "doi": "https://dl.acm.org/doi/abs/10.1145/3674829.3675086",
+      "pdf": "https://drive.google.com/file/d/10VZ1a0PtUPHIcgGD8-Uxsb0M-xFmzjtd/view?usp=sharing"
     },
-    "selected": true,
     "images": [
       {
-        "src": "/publications/ar-atm-ieee-access-1.png",
-        "alt": "A phone scanning a QR code at an ATM-style keypad and card reader"
+        "src": "/publications/birth-declaration-compass-2024-1.png",
+        "alt": "Current process: home visits by health workers, hand-written logs, then a program officer and cloud storage"
+      },
+      {
+        "src": "/publications/birth-declaration-compass-2024-2.png",
+        "alt": "Proposed process: health workers' data entered into an app by a supervisor and sent to cloud storage"
+      },
+      {
+        "src": "/publications/birth-declaration-compass-2024-3.png",
+        "alt": "Proposed process with a network van that uploads collected data through a network tower to cloud storage"
       }
     ]
   },
@@ -221,41 +256,6 @@
       {
         "src": "/publications/cyber-maze-chira-2025-3.png",
         "alt": "SecureUs cybersecurity quizzes page listing quizzes by difficulty"
-      }
-    ]
-  },
-  {
-    "id": "birth-declaration-compass-2024",
-    "title": "A Proposed Systematic Framework and Guideline of Birth Declaration in Rural Last-Mile Bangladesh: Aimed at Reducing Child Marriage",
-    "authors": [
-      "Shabab Intishar Rahman",
-      "Priom Deb",
-      "Md Ishmam Tasin",
-      "Md. Sadiqul Islam Sakif",
-      "Jannatun Noor"
-    ],
-    "year": 2024,
-    "venue": "Proceedings of the 7th ACM SIGCAS/SIGCHI Conference on Computing and Sustainable Societies (COMPASS 2024)",
-    "venueShort": "ACM COMPASS 2024",
-    "type": "Conference",
-    "status": "Published",
-    "area": "HCI4D · Socio-technical Systems",
-    "links": {
-      "doi": "https://dl.acm.org/doi/abs/10.1145/3674829.3675086",
-      "pdf": "https://drive.google.com/file/d/10VZ1a0PtUPHIcgGD8-Uxsb0M-xFmzjtd/view?usp=sharing"
-    },
-    "images": [
-      {
-        "src": "/publications/birth-declaration-compass-2024-1.png",
-        "alt": "Current process: home visits by health workers, hand-written logs, then a program officer and cloud storage"
-      },
-      {
-        "src": "/publications/birth-declaration-compass-2024-2.png",
-        "alt": "Proposed process: health workers' data entered into an app by a supervisor and sent to cloud storage"
-      },
-      {
-        "src": "/publications/birth-declaration-compass-2024-3.png",
-        "alt": "Proposed process with a network van that uploads collected data through a network tower to cloud storage"
       }
     ]
   }
