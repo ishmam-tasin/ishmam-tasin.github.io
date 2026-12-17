@@ -29,7 +29,16 @@
   </style>
 </head>
 <body class="antialiased text-gray-800">
-  <div class="flex min-h-screen flex-col md:flex-row">
+  <!-- Password screen: shown until the admin password is entered (or set up the first time) -->
+  <div id="login" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Site Admin</p>
+      <div id="loginBody" class="mt-2"></div>
+      <p class="text-center mt-6"><a href="/" class="text-sm text-gray-500 hover:text-gray-900">← Back to the website</a></p>
+    </div>
+  </div>
+
+  <div id="app" class="hidden flex min-h-screen flex-col md:flex-row">
     <!-- Sidebar -->
     <aside class="bg-gray-900 text-white md:w-64 md:shrink-0 md:h-screen md:sticky md:top-0 flex flex-col">
       <div class="p-4 md:p-6 border-b border-gray-800">
@@ -37,8 +46,9 @@
         <p class="text-xs text-gray-400 mt-1">Edit your website content</p>
       </div>
       <nav id="nav" class="flex md:flex-col gap-1 p-3 md:p-4 overflow-x-auto md:overflow-y-auto md:flex-1 text-sm"></nav>
-      <div class="hidden md:block p-4 border-t border-gray-800">
+      <div class="hidden md:flex items-center justify-between gap-3 p-4 border-t border-gray-800">
         <a href="/" class="text-sm text-gray-400 hover:text-white">← Back to live site</a>
+        <button type="button" data-act="logout" class="text-sm text-gray-400 hover:text-white">Log out</button>
       </div>
     </aside>
 
@@ -543,6 +553,318 @@ async function uploadCv() {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Admin password, change and email recovery                         */
+/* ------------------------------------------------------------------ */
+
+// Only a salted hash of the password is published (public/admin-auth.json), so this
+// page can check a password without knowing it. Saving a new password needs the
+// GitHub token, so someone who guesses the password still can't change the site.
+const AUTH_REPO_PATH = "public/admin-auth.json";
+const AUTH_SITE_PATH = "/admin-auth.json";
+const AUTH_SESSION_KEY = "site-admin-session";
+const AUTH_ITERATIONS = 600000;
+const AUTH_MIN_LEN = 8;
+const RESET_KEY = "site-admin-reset";
+const RESET_MINUTES = 30;
+
+// Email recovery (optional). Fill these in after setting up EmailJS (see the setup
+// steps in the reply). The address the code goes to is set inside the EmailJS
+// template, so it never appears on this public page.
+const RECOVERY = { serviceId: "", templateId: "", publicKey: "" };
+
+const AUTH = { config: null };                 // { v, salt, iterations, hash }; null = no password yet
+const LOGIN = { mode: "login", error: "", info: "", busy: false };
+let appStarted = false;
+
+const recoveryReady = () => !!(RECOVERY.serviceId && RECOVERY.templateId && RECOVERY.publicKey);
+const normalizeCode = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+function b64ToBytes(b64) { return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); }
+
+async function pbkdf2Hash(password, saltBytes, iterations) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations }, key, 256);
+  return bytesToB64(new Uint8Array(bits));
+}
+
+async function sha256Hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function makeAuthConfig(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { v: 1, salt: bytesToB64(salt), iterations: AUTH_ITERATIONS, hash: await pbkdf2Hash(password, salt, AUTH_ITERATIONS) };
+}
+
+async function passwordMatches(password) {
+  const c = AUTH.config;
+  if (!c) throw new Error("Reload the page to check the admin password.");
+  return (await pbkdf2Hash(password, b64ToBytes(c.salt), c.iterations)) === c.hash;
+}
+
+function checkNewPassword(pw, pw2) {
+  if (pw.length < AUTH_MIN_LEN) throw new Error(`Use at least ${AUTH_MIN_LEN} characters.`);
+  if (pw !== pw2) throw new Error("The two passwords don't match.");
+}
+
+// null = no password set yet. Throws only when the check itself fails (e.g. offline).
+async function loadAuthConfig() {
+  const r = await fetch(`${AUTH_SITE_PATH}?t=${Date.now()}`, { cache: "no-store" });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  let j = null;
+  try { j = await r.json(); } catch { return null; }
+  return j && j.salt && j.hash && j.iterations ? j : null;
+}
+
+function hasSession() { try { return !!AUTH.config && sessionStorage.getItem(AUTH_SESSION_KEY) === AUTH.config.hash; } catch { return false; } }
+function setSession(hash) { try { sessionStorage.setItem(AUTH_SESSION_KEY, hash); } catch {} }
+function clearSession() { try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch {} }
+
+// Runs fn with the token typed into a form, or else the one saved in this browser.
+// A newly typed token is kept only if fn succeeds.
+async function withToken(typed, fn) {
+  const prev = S.cfg.token;
+  const t = String(typed || "").trim() || prev;
+  if (!t) throw new Error("Enter your GitHub token first.");
+  S.cfg.token = t;
+  try { await fn(); saveCfg(); }
+  catch (e) { S.cfg.token = prev; throw e; }
+}
+
+// Saves a password config to the repository (needs the GitHub token).
+async function publishAuth(config, message) {
+  let sha;
+  try { sha = (await gh(`/contents/${AUTH_REPO_PATH}?ref=${encodeURIComponent(S.cfg.branch)}`)).sha; }
+  catch (e) { if (e.status !== 404) throw e; } // 404 = no password file yet
+  await gh(`/contents/${AUTH_REPO_PATH}`, {
+    method: "PUT",
+    body: JSON.stringify({ message, content: b64encode(JSON.stringify(config, null, 2) + "\n"), sha, branch: S.cfg.branch }),
+  });
+}
+
+// A password box with a Show / Hide button.
+function pwField(label, attrs) {
+  const id = "pw" + Math.random().toString(36).slice(2, 9);
+  return `<div><label for="${id}" class="block text-sm font-medium mb-1">${esc(label)}</label>
+    <div class="relative"><input id="${id}" type="password" ${attrs} style="padding-right:4.25rem">
+      <button type="button" data-act="toggle-pw" aria-controls="${id}" aria-pressed="false" aria-label="Show ${esc(label.toLowerCase())}" class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-gray-500 hover:text-gray-900">Show</button></div></div>`;
+}
+
+function togglePw(button) {
+  const input = document.getElementById(button.getAttribute("aria-controls"));
+  if (!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  button.textContent = show ? "Hide" : "Show";
+  button.setAttribute("aria-pressed", String(show));
+  button.setAttribute("aria-label", button.getAttribute("aria-label").replace(/^(Show|Hide)/, show ? "Hide" : "Show"));
+  input.focus();
+}
+
+/* ---- Password screen ---- */
+
+function loginHTML() {
+  const msgs = (LOGIN.error ? `<p class="text-sm text-red-700" role="alert">${esc(LOGIN.error)}</p>` : "")
+    + (LOGIN.info ? `<p class="text-sm text-emerald-800" role="status">${esc(LOGIN.info)}</p>` : "");
+  const button = (text, disabled = false) => `<button type="submit" class="btn btn-dark w-full justify-center" ${LOGIN.busy || disabled ? "disabled" : ""}>${LOGIN.busy ? "Checking…" : text}</button>`;
+  const link = (act, text) => `<button type="button" class="text-sm text-gray-600 underline hover:text-gray-900" data-act="${act}">${text}</button>`;
+  const heading = (title, sub = "") => `<h2 class="text-xl font-semibold text-gray-900">${title}</h2>${sub ? `<p class="mt-1 text-sm text-gray-500">${sub}</p>` : ""}`;
+  const tokenField = S.cfg.token ? "" : `<div>${pwField("GitHub access token", `class="inp font-mono" name="token" placeholder="github_pat_…" autocomplete="off"`)}
+      <span class="block text-xs text-gray-500 mt-1">Needed once in this browser to save the password. It stays only in this browser.</span></div>`;
+  const newPw = pwField("New password", `class="inp" name="password" autocomplete="new-password" minlength="${AUTH_MIN_LEN}" required`);
+  const repeatPw = pwField("Repeat password", `class="inp" name="password2" autocomplete="new-password" minlength="${AUTH_MIN_LEN}" required`);
+
+  switch (LOGIN.mode) {
+    case "setup":
+      return heading("Create your admin password", `Once set, this page needs this password. Use at least ${AUTH_MIN_LEN} characters.`)
+        + `<form id="loginForm" class="mt-5 space-y-4">${newPw}${repeatPw}${tokenField}${msgs}${button("Create password")}</form>`;
+    case "recover-request":
+      return heading("Reset your password", recoveryReady()
+          ? "We'll email a reset code to your recovery address."
+          : "Email recovery isn't connected yet, so the password can't be reset from here.")
+        + `<form id="loginForm" class="mt-5 space-y-4">${msgs}${button("Email me a code", !recoveryReady())}</form>
+           <p class="mt-4 text-center space-x-3">${link("login-back", "← Back to login")}${link("have-code", "I already have a code")}</p>`;
+    case "recover-code":
+      return heading("Enter the reset code", `Check your inbox and spam folder. Use the same browser you asked from. The code expires after ${RESET_MINUTES} minutes.`)
+        + `<form id="loginForm" class="mt-5 space-y-4">
+            <label class="block"><span class="block text-sm font-medium mb-1">Reset code</span>
+              <input class="inp font-mono" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" required></label>
+            ${msgs}${button("Continue")}</form>
+           <p class="mt-4 text-center space-x-3">${link("forgot", "Send a new code")}${link("login-back", "Back to login")}</p>`;
+    case "recover-new":
+      return heading("Choose a new password")
+        + `<form id="loginForm" class="mt-5 space-y-4">${newPw}${repeatPw}${tokenField}${msgs}${button("Save new password")}</form>`;
+    default: // "login"
+      return heading("Admin login", "Enter the admin password to continue.")
+        + `<form id="loginForm" class="mt-5 space-y-4">${pwField("Password", `class="inp" name="password" autocomplete="current-password" required`)}${msgs}${button("Log in")}</form>
+           <p class="mt-4 text-center">${link("forgot", "Forgot password?")}</p>`;
+  }
+}
+
+function renderLogin() {
+  $("#loginBody").innerHTML = loginHTML();
+  const first = $("#loginBody input");
+  if (first && !LOGIN.busy) first.focus();
+}
+
+function setMode(mode, info = "") { LOGIN.mode = mode; LOGIN.error = ""; LOGIN.info = info; renderLogin(); }
+
+function showScreen(screen) {
+  $("#app").classList.toggle("hidden", screen !== "app");
+  $("#login").classList.toggle("hidden", screen === "app");
+}
+
+function startApp() {
+  showScreen("app");
+  if (appStarted) return;
+  appStarted = true;
+  // Without a token GitHub allows only 60 requests/hour, so don't load until one is saved.
+  if (S.cfg.token) loadAll();
+  else { S.view = "settings"; S.loadError = "Add your GitHub token in Settings to load your content."; render(); }
+}
+
+async function handleLoginSubmit(form) {
+  const fd = new FormData(form);
+  LOGIN.busy = true; LOGIN.error = "";
+  renderLogin();
+  try {
+    if (LOGIN.mode === "setup") await doSetup(fd);
+    else if (LOGIN.mode === "recover-request") await doSendCode();
+    else if (LOGIN.mode === "recover-code") await doCheckCode(fd);
+    else if (LOGIN.mode === "recover-new") await doResetPassword(fd);
+    else await doLogin(fd);
+  } catch (e) {
+    LOGIN.error = e.message;
+  } finally {
+    LOGIN.busy = false;
+    renderLogin();
+  }
+}
+
+async function doLogin(fd) {
+  if (!(await passwordMatches(String(fd.get("password") || "")))) throw new Error("Wrong password.");
+  setSession(AUTH.config.hash);
+  startApp();
+}
+
+async function doSetup(fd) {
+  const pw = String(fd.get("password") || "");
+  checkNewPassword(pw, String(fd.get("password2") || ""));
+  const config = await makeAuthConfig(pw);
+  await withToken(fd.get("token"), () => publishAuth(config, "Admin: set the admin password"));
+  AUTH.config = config; setSession(config.hash);
+  watchDeploy(Date.now());
+  toast("Password set. Wait about 2 minutes before reloading this page, so the site can update.");
+  startApp();
+}
+
+// Emails a 20-character random code. Only its hash is kept in this browser.
+function newResetCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 characters: no I, O, 0 or 1
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  let s = "";
+  for (const b of bytes) s += alphabet[b % 32];
+  return s.match(/.{5}/g).join("-");
+}
+
+async function doSendCode() {
+  if (!recoveryReady()) throw new Error("Email recovery isn't connected yet.");
+  const code = newResetCode();
+  try {
+    localStorage.setItem(RESET_KEY, JSON.stringify({ hash: await sha256Hex(normalizeCode(code)), expires: Date.now() + RESET_MINUTES * 60e3 }));
+  } catch { throw new Error("This browser doesn't allow saving the reset code, so recovery can't continue here."); }
+  let r;
+  try {
+    r = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        service_id: RECOVERY.serviceId, template_id: RECOVERY.templateId, user_id: RECOVERY.publicKey,
+        template_params: { code, minutes: String(RESET_MINUTES), site: location.host },
+      }),
+    });
+  } catch {
+    localStorage.removeItem(RESET_KEY);
+    throw new Error("Couldn't reach the email service. Check your internet connection.");
+  }
+  if (!r.ok) {
+    localStorage.removeItem(RESET_KEY);
+    const detail = (await r.text().catch(() => "")).slice(0, 200);
+    throw new Error(`The email couldn't be sent (${r.status}).${detail ? " " + detail : ""}`);
+  }
+  LOGIN.mode = "recover-code";
+  LOGIN.info = "We emailed a reset code. Check your inbox and spam folder.";
+}
+
+async function doCheckCode(fd) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(RESET_KEY) || "null"); } catch {}
+  if (!saved || Date.now() > saved.expires) {
+    setMode("recover-request");
+    throw new Error("That code has expired. Send a new one.");
+  }
+  if ((await sha256Hex(normalizeCode(fd.get("code") || ""))) !== saved.hash) throw new Error("That code isn't right. Check the email and try again.");
+  LOGIN.mode = "recover-new"; LOGIN.info = "";
+}
+
+async function doResetPassword(fd) {
+  const pw = String(fd.get("password") || "");
+  checkNewPassword(pw, String(fd.get("password2") || ""));
+  const config = await makeAuthConfig(pw);
+  await withToken(fd.get("token"), () => publishAuth(config, "Admin: reset the admin password"));
+  try { localStorage.removeItem(RESET_KEY); } catch {}
+  AUTH.config = config; setSession(config.hash);
+  watchDeploy(Date.now());
+  toast("New password saved. Use it about 2 minutes from now, once the site has updated.");
+  startApp();
+}
+
+/* ---- Change password (Settings) ---- */
+
+function authCardHTML() {
+  const busy = !!S.authBusy;
+  return `<form id="authForm" class="mt-6 bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-4">
+    <div>
+      <h3 class="font-semibold text-gray-900">Admin password</h3>
+      <p class="text-sm text-gray-500 mt-1">You need this password to open the admin panel. A new password works about 2 minutes after you save, once the site has updated.</p>
+    </div>
+    <div class="grid sm:grid-cols-3 gap-4">
+      ${pwField("Current password", `class="inp" name="current" autocomplete="current-password" required`)}
+      ${pwField("New password", `class="inp" name="password" autocomplete="new-password" minlength="${AUTH_MIN_LEN}" required`)}
+      ${pwField("Repeat new password", `class="inp" name="password2" autocomplete="new-password" minlength="${AUTH_MIN_LEN}" required`)}
+    </div>
+    <p class="text-xs text-gray-500">Email recovery is ${recoveryReady() ? "connected" : "not connected yet"}. Use a password you don't use anywhere else.</p>
+    <div class="flex flex-wrap gap-2 justify-end">
+      <button type="button" class="btn btn-light" data-act="logout">Log out</button>
+      <button type="submit" class="btn btn-dark" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Change password"}</button>
+    </div>
+  </form>`;
+}
+
+async function changePasswordSubmit(form) {
+  const fd = new FormData(form);
+  S.authBusy = true; renderView();
+  try {
+    if (!(await passwordMatches(String(fd.get("current") || "")))) throw new Error("The current password is wrong.");
+    const pw = String(fd.get("password") || "");
+    checkNewPassword(pw, String(fd.get("password2") || ""));
+    const config = await makeAuthConfig(pw);
+    await withToken("", () => publishAuth(config, "Admin: change the admin password"));
+    AUTH.config = config; setSession(config.hash);
+    watchDeploy(Date.now());
+    toast("Password changed. Use the new one about 2 minutes from now, once the site has updated.");
+  } catch (e) {
+    toast(e.message, "error");
+  } finally {
+    S.authBusy = false;
+    if (S.view === "settings") renderView();
+  }
+}
+
+
+/* ------------------------------------------------------------------ */
 /*  Visitors (GoatCounter)                                            */
 /* ------------------------------------------------------------------ */
 
@@ -717,6 +1039,34 @@ function visitorsHTML() {
 
   const stat = (label, value) => `<div><p class="text-xs uppercase tracking-wider text-gray-500">${label}</p><p class="text-3xl font-semibold text-gray-900 tabular-nums">${Number(value).toLocaleString()}</p></div>`;
 
+  // Who visited on each day: the once-per-visit "org:" events, split by day.
+  const whoByDay = new Map();
+  for (const o of hits) {
+    if (!o.event || !String(o.path).startsWith("org: ")) continue;
+    const [name, cc] = String(o.path).slice(5).split(" · ");
+    const label = name + (cc ? ` (${cc})` : "");
+    for (const s of o.stats || []) {
+      const n = Number(s.daily || 0);
+      if (!n) continue;
+      if (!whoByDay.has(s.day)) whoByDay.set(s.day, new Map());
+      const m = whoByDay.get(s.day);
+      const cur = m.get(label) || { n: 0, academic: ACADEMIC_RE.test(name + " " + (o.title || "")), title: o.title || "" };
+      cur.n += n;
+      m.set(label, cur);
+    }
+  }
+  const dayCard = days.length ? card("Visitors by day",
+    days.slice().reverse().map((d) => {
+      const who = [...(whoByDay.get(d.day) || new Map()).entries()].sort((a, b) => b[1].n - a[1].n);
+      const chips = who.map(([label, x]) => `<span title="${esc(x.title)}" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${x.academic ? "bg-emerald-100 text-emerald-900" : "bg-gray-100 text-gray-800"}">${esc(label)} <span class="ml-1 font-semibold">×${x.n}</span></span>`).join("");
+      return `<div class="grid gap-2 border-b border-gray-100 px-4 py-3 sm:grid-cols-[7.5rem_7rem_1fr] sm:gap-4">
+        <span class="font-medium tabular-nums text-gray-900">${esc(d.day)}</span>
+        <span class="text-sm tabular-nums text-gray-600">${d.n.toLocaleString()} page view${d.n === 1 ? "" : "s"}</span>
+        <span class="flex flex-wrap gap-1.5 text-sm">${chips || `<span class="text-gray-400">No network details for this day.</span>`}</span>
+      </div>`;
+    }).join(""),
+    "Each ×number is how many separate browser visits came from that network that day. Only the university, company or internet provider is known, not the person. Green = university or research network.") : "";
+
   return head + banner + `
     <section class="bg-white rounded-lg shadow-sm border border-gray-200 p-5 mb-6">
       <div class="flex flex-wrap gap-10">
@@ -726,6 +1076,7 @@ function visitorsHTML() {
         ${stat("Universities & research", academic.length)}
       </div>${chart}
     </section>
+    ${dayCard}
     <div class="grid lg:grid-cols-2 gap-6">
       ${card("🎓 Universities & research networks", barList(academic, { empty: "No visits from university or research networks yet.", highlight: () => true }),
         "Detected from the visitor's network. Works when they browse on campus Wi-Fi/eduroam; at home it shows their internet provider instead.")}
@@ -746,15 +1097,15 @@ function settingsHTML() {
       <label class="block"><span class="block text-sm font-medium mb-1">Repository</span><input class="inp" name="repo" value="${esc(c.repo)}" required></label>
       <label class="block"><span class="block text-sm font-medium mb-1">Branch</span><input class="inp" name="branch" value="${esc(c.branch)}" required></label>
     </div>
-    <label class="block"><span class="block text-sm font-medium mb-1">GitHub access token</span>
-      <input class="inp font-mono" type="password" name="token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off">
-      <span class="block text-xs text-gray-500 mt-1">Saved only in this browser. Anyone can open this page, but nobody can change your site without this token.</span></label>
+    <div>${pwField("GitHub access token", `class="inp font-mono" name="token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off"`)}
+      <span class="block text-xs text-gray-500 mt-1">Saved only in this browser. Nobody can change your site without this token.</span></div>
     <div class="flex flex-wrap gap-2 justify-end">
       <button type="button" class="btn btn-light" data-act="forget">Forget token</button>
       <button type="button" class="btn btn-light" data-act="test">Test connection</button>
       <button type="submit" class="btn btn-dark">Save settings</button>
     </div>
   </form>
+  ${authCardHTML()}
   <div class="mt-6 bg-white rounded-lg border border-gray-200 p-6 text-sm leading-relaxed">
     <h3 class="font-semibold mb-2">How to get a token (one time)</h3>
     <ol class="list-decimal pl-5 space-y-1 text-gray-700">
@@ -946,6 +1297,11 @@ document.addEventListener("click", (e) => {
     case "forget": S.cfg.token = ""; saveCfg(); render(); toast("Token removed from this browser."); break;
     case "test": testConnection(); break;
     case "cv-upload": uploadCv(); break;
+    case "toggle-pw": togglePw(b); break;
+    case "logout": clearSession(); location.reload(); break;
+    case "forgot": setMode("recover-request"); break;
+    case "have-code": setMode("recover-code"); break;
+    case "login-back": setMode("login"); break;
     case "gc-range": GC.days = Number(b.dataset.days); GC.data = null; loadVisitors(); break;
     case "gc-refresh": GC.data = null; loadVisitors(); break;
     case "gc-skip": setSkipOwnVisits(!skippingOwnVisits()); renderView(); break;
@@ -955,6 +1311,8 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("submit", (e) => {
+  if (e.target.id === "loginForm") { e.preventDefault(); handleLoginSubmit(e.target); return; }
+  if (e.target.id === "authForm") { e.preventDefault(); changePasswordSubmit(e.target); return; }
   if (e.target.id === "gcForm") {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1087,9 +1445,20 @@ window.addEventListener("beforeunload", (e) => {
   if (dirtyFiles().length) { e.preventDefault(); e.returnValue = ""; }
 });
 
-// Without a token GitHub allows only 60 requests/hour, so don't load until one is saved.
-if (S.cfg.token) loadAll();
-else { S.view = "settings"; S.loadError = "Add your GitHub token in Settings to load your content."; render(); }
+// Start: ask for the admin password first (or set it up the first time), then load the content.
+(async function boot() {
+  try {
+    AUTH.config = await loadAuthConfig();
+  } catch {
+    LOGIN.mode = "login";
+    LOGIN.error = "Couldn't check the admin password. Check your internet connection and refresh the page.";
+    showScreen("login"); renderLogin();
+    return;
+  }
+  if (AUTH.config && hasSession()) { startApp(); return; }
+  LOGIN.mode = AUTH.config ? "login" : "setup";
+  showScreen("login"); renderLogin();
+})();
 </script>
 </body>
 </html>
