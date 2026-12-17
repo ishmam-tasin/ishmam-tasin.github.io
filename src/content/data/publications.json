@@ -126,6 +126,14 @@
       {
         "src": "/publications/mfs-compass-2026-1.png",
         "alt": "Four screens of a mobile money app: entering the receiver's number, confirming the transaction, viewing the summary, and confirming the send"
+      },
+      {
+        "src": "/publications/mfs-compass-2026-2.png",
+        "alt": "Four screens of the mobile recharge flow: choosing an operator, entering the number and amount, confirming, and viewing the summary"
+      },
+      {
+        "src": "/publications/mfs-compass-2026-3.png",
+        "alt": "Three screens of the cash-out flow: entering the agent number and amount, confirming with a PIN, and viewing the summary"
       }
     ]
   },
