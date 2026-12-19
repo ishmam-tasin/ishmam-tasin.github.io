@@ -170,7 +170,12 @@
   {
     "title": "The Professional Usability Gap: Investigating LLMs Usage Under Limited Trust, Privacy, and  Contextual Fit",
     "authors": [
-      "Md Ashraful Hoque, Ahsanul Fahim Ahmed, Fahim Ahmad, Md Ishmam Tasin, Md. Sabbir Ahmed, Farida Chowdhury."
+      "Md Ashraful Hoque",
+      "Ahsanul Fahim Ahmed",
+      "Fahim Ahmad",
+      "Md Ishmam Tasin",
+      "Md. Sabbir Ahmed",
+      "Farida Chowdhury"
     ],
     "status": "Accepted",
     "type": "Conference",
