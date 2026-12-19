@@ -1,24 +1,5 @@
 [
   {
-    "id": "satire",
-    "title": "“When Satire Becomes Generative”: Understanding Satirical Mediation in the Age of AI in the Global South",
-    "authors": [
-      "Nusrat Jahan Mim",
-      "Md Ishmam Tasin",
-      "Md. Rezuwan Hassan",
-      "Tanmoy Shome",
-      "Zumaina Islam",
-      "Syed Ishtiaque Ahmed",
-      "Farida Chowdhury",
-      "S M Taiabul Haque"
-    ],
-    "status": "Under review (2nd round)",
-    "stage": "review",
-    "venue": "ACM CHI Conference on Human Factors in Computing Systems (CHI 2027)",
-    "venueUrl": "https://chi2027.acm.org/",
-    "area": "Socio-technical Systems · Global South"
-  },
-  {
     "id": "p2p-trust",
     "title": "“There are some things you simply can’t buy with money”: Trust Work and Informal Infrastructure in Tech-Mediated Blood Donation",
     "authors": [
