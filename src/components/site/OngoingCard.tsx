@@ -1,11 +1,18 @@
 import type { OngoingProject } from "@/content/ongoing";
 import { AuthorList } from "./AuthorList";
-import { Thumbnail } from "./Thumbnail";
+import { PaperFigures } from "./PaperFigures";
 import { StatusTag } from "./StatusTag";
 
 export function OngoingCard({ item }: { item: OngoingProject }) {
+  const images =
+    item.images && item.images.length > 0
+      ? item.images
+      : item.image
+        ? [{ src: item.image, alt: item.imageAlt ?? "" }]
+        : [];
+
   return (
-    <article className="card-quiet grid gap-5 p-5 md:grid-cols-[1fr_200px] md:gap-8 md:p-6">
+    <article className="card-quiet grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_260px] md:gap-8 md:p-6">
       <div className="min-w-0">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <StatusTag status={item.status} />
@@ -41,11 +48,7 @@ export function OngoingCard({ item }: { item: OngoingProject }) {
           </div>
         )}
       </div>
-      <Thumbnail
-        src={item.image}
-        alt={item.imageAlt}
-        className="aspect-4/3 md:aspect-auto md:h-full md:max-h-44"
-      />
+      <PaperFigures images={images} />
     </article>
   );
 }

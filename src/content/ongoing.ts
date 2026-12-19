@@ -4,6 +4,7 @@
  * Status strings are kept exactly as the CV states them — do not "upgrade" them.
  */
 import data from "./data/ongoing.json";
+import type { PublicationImage } from "./publications";
 
 /** Common statuses. Any other text is allowed too (e.g. "Major revision"). */
 export type OngoingStatus =
@@ -33,6 +34,9 @@ export interface OngoingProject {
   area: string;
   description?: string;
   pdf?: string;
+  /** Figures for the image frame beside the item (carousel when there are several). */
+  images?: PublicationImage[];
+  /** Older single image; used only when `images` is empty. */
   image?: string;
   imageAlt?: string;
 }
