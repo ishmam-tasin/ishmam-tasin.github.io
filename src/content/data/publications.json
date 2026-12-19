@@ -1,5 +1,26 @@
 [
   {
+    "title": "“When Satire Becomes Generative”: Understanding Satirical Mediation in the Age of AI in the Global South",
+    "authors": [
+      "Nusrat Jahan Mim",
+      "Md Ishmam Tasin",
+      "Md. Rezuwan Hassan",
+      "Tanmoy Shome",
+      "Zumaina Islam",
+      "Syed Ishtiaque Ahmed",
+      "Farida Chowdhury",
+      "S M Taiabul Haque"
+    ],
+    "status": "Accepted",
+    "type": "Conference",
+    "year": 2026,
+    "venue": "ACM CHI Conference on Human Factors in Computing Systems (CHI 2027)",
+    "venueShort": "CHI 2027",
+    "area": "Socio-technical Systems · Global South",
+    "selected": true,
+    "id": "when-satire-becomes-generative-understanding-satir"
+  },
+  {
     "id": "username-dapps-2026",
     "title": "Why Can’t I Just Use a Username? Understanding Why Users Struggle with Messaging DApps",
     "authors": [
