@@ -18,7 +18,21 @@
     "venueShort": "CHI 2027",
     "area": "Socio-technical Systems · Global South",
     "selected": true,
-    "id": "when-satire-becomes-generative-understanding-satir"
+    "id": "when-satire-becomes-generative-understanding-satir",
+    "images": [
+      {
+        "src": "/publications/figure-mxusnf4w.jpg",
+        "alt": ""
+      },
+      {
+        "src": "/publications/figure-mxusnml6.jpg",
+        "alt": ""
+      },
+      {
+        "src": "/publications/figure-mxusnttp.jpg",
+        "alt": ""
+      }
+    ]
   },
   {
     "id": "username-dapps-2026",
